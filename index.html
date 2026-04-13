@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WolfStation Assignment: Match Day Trials</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Roboto:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pitchDark: '#0a1a10',
+                        neonGreen: '#00ff88',
+                        refYellow: '#f1c40f',
+                        refRed: '#e74c3c'
+                    },
+                    fontFamily: {
+                        sport: ['Oswald', 'sans-serif'],
+                        main: ['Roboto', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0a1a10;
+            color: #f8f9fa;
+            font-family: 'Roboto', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            background-image: 
+                radial-gradient(circle at 50% 120%, rgba(0, 255, 136, 0.1) 0%, transparent 50%),
+                linear-gradient(0deg, #0a1a10 0%, #112a18 100%);
+        }
+
+        /* Stadium Particles */
+        #particle-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .confetti {
+            position: absolute;
+            width: 8px; height: 16px;
+            opacity: 0;
+            animation: fallConfetti linear forwards;
+        }
+        @keyframes fallConfetti {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Panels */
+        .panel-sport {
+            background: linear-gradient(135deg, rgba(15, 30, 20, 0.95) 0%, rgba(5, 15, 10, 0.98) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.9), inset 0 0 30px rgba(0,255,136,0.05);
+            border-radius: 8px;
+            position: relative;
+            z-index: 10;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+        }
+        
+        .panel-sport::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: #00ff88; box-shadow: 0 0 15px #00ff88;
+        }
+
+        /* Quiz Options */
+        .option-btn {
+            background: rgba(10, 26, 16, 0.8);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            color: #ccc;
+            padding: 1.25rem 1.5rem;
+            border-radius: 4px;
+            width: 100%;
+            text-align: left;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-family: 'Roboto', sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            color: #fff;
+            box-shadow: inset 0 0 15px rgba(0, 255, 136, 0.2);
+            transform: translateX(5px);
+        }
+
+        .option-btn.correct {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .option-btn.wrong {
+            border-color: #e74c3c;
+            background: rgba(231, 76, 60, 0.2);
+            color: #ff4d4d;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.4);
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake { 
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-5px); } 
+            75% { transform: translateX(5px); } 
+        }
+
+        /* Buttons */
+        .btn-sport {
+            background: linear-gradient(to right, #112a18, #0a1a10);
+            color: #00ff88;
+            font-family: 'Oswald', sans-serif;
+            border: 1px solid #00ff88;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 1.2rem 2.5rem;
+            transform: skewX(-5deg);
+            display: inline-block;
+        }
+        .btn-sport > * { display: inline-block; transform: skewX(5deg); }
+        
+        .btn-sport::after {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 136, 0.2), transparent);
+            transition: left 0.4s;
+        }
+        .btn-sport:hover::after { left: 200%; }
+        .btn-sport:hover {
+            background: rgba(0, 255, 136, 0.15);
+            box-shadow: 0 10px 25px rgba(0, 255, 136, 0.4);
+            color: #fff;
+        }
+
+        .trial-card { display: none; }
+        .trial-card.active { display: block; animation: slideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(40px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .fade-in { animation: fadeIn 0.8s ease-in forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #progress-bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    </style>
+</head>
+<body class="p-4 md:p-8 relative">
+
+    <div id="particle-container"></div>
+
+    <div class="max-w-4xl mx-auto relative z-10 pt-4 pb-20">
+        <!-- Header / Progress -->
+        <header class="text-center mb-12">
+            <h3 class="text-neonGreen font-sport tracking-[0.4em] text-sm md:text-base mb-3 uppercase drop-shadow-[0_0_8px_rgba(0,255,136,0.8)]">WOLFSTATION SPORTS</h3>
+            <h1 class="text-5xl md:text-6xl font-sport font-bold text-white mb-8 tracking-wide drop-shadow-[0_5px_10px_rgba(0,0,0,0.8)] italic">MATCH DAY TRIALS</h1>
+            
+            <div class="w-full bg-black/80 h-2.5 rounded-full overflow-hidden border border-white/10 shadow-[inset_0_0_10px_rgba(0,0,0,0.8)]">
+                <div id="progress-bar" class="bg-neonGreen h-full w-[0%] shadow-[0_0_15px_#00ff88]"></div>
+            </div>
+            <div class="flex justify-between items-center mt-4">
+                <p id="trial-counter" class="text-gray-400 font-sport tracking-widest uppercase text-sm">Minute 1 of 15</p>
+                <p class="text-gray-400 font-sport tracking-widest uppercase text-sm border border-neonGreen/30 px-3 py-1 rounded bg-black/60"><i class="fas fa-futbol text-neonGreen mr-2"></i> Present Continuous</p>
+            </div>
+        </header>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center fade-in pt-10">
+            <div class="panel-sport p-12 md:p-24">
+                <i class="fas fa-trophy text-8xl text-refYellow mb-10 drop-shadow-[0_0_40px_#f1c40f]"></i>
+                <h1 class="text-6xl md:text-7xl font-sport font-bold text-white mb-6 uppercase tracking-widest italic">FULL TIME</h1>
+                <p class="text-2xl text-gray-300 mb-12 font-main font-light">The referee blows the whistle. The match is over.</p>
+                <div class="text-3xl font-sport text-gray-400 mb-12 tracking-widest uppercase bg-black/80 p-10 rounded border border-neonGreen/20 shadow-inner">
+                    Final Score: <br><span id="final-score" class="text-[6rem] text-neonGreen font-bold mt-6 block drop-shadow-[0_0_20px_#00ff88]">0</span> <span class="text-2xl">/ 15</span>
+                </div>
+                <div id="feedback-message" class="text-2xl text-white font-main mb-12 italic leading-relaxed"></div>
+                <button onclick="location.reload()" class="btn-sport text-xl"><span><i class="fas fa-redo mr-3"></i> PLAY AGAIN</span></button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            { 
+                q: "Look! The striker ______ the ball towards the goal!", 
+                options: ["is shoot", "is shooting", "are shooting"], 
+                correct: 1,
+                rule: "Grammar: Present Continuous (He/She/It + is + verb-ing) for actions happening right now."
+            },
+            { 
+                q: "The person who controls the game and has a whistle is the ______.", 
+                options: ["Goalkeeper", "Forward", "Referee"], 
+                correct: 2,
+                rule: "Vocabulary: The Referee (or Ref) ensures players follow the rules."
+            },
+            { 
+                q: "________ they winning the match?", 
+                options: ["Are", "Is", "Do"], 
+                correct: 0,
+                rule: "Grammar: Present Continuous Question (Are + They + verb-ing)."
+            },
+            { 
+                q: "In a classic 4-3-3 formation, how many defenders are there?", 
+                options: ["Three", "Four", "Six"], 
+                correct: 1,
+                rule: "Lore: The first number in a formation (4-3-3) usually represents the defenders."
+            },
+            { 
+                q: "The goalkeeper ______ the ball right now. What a great save!", 
+                options: ["is saving", "saves", "are saving"], 
+                correct: 0,
+                rule: "Grammar: 'The goalkeeper' is singular (He/She), so we use 'is' + verb-ing."
+            },
+            { 
+                q: "The team ______ playing well today. They are losing 3-0.", 
+                options: ["is not", "are not", "does not"], 
+                correct: 0,
+                rule: "Grammar: 'The team' can be treated as a single unit (It is not)."
+            },
+            { 
+                q: "To take the ball away from an opponent using your feet is to ______.", 
+                options: ["Shoot", "Pass", "Tackle"], 
+                correct: 2,
+                rule: "Vocabulary: A tackle is a defensive move to steal the ball."
+            },
+            { 
+                q: "Which player is the only one who can legally use their hands during play?", 
+                options: ["The Striker", "The Goalkeeper", "The Midfielder"], 
+                correct: 1,
+                rule: "Lore: The Goalkeeper (GK) defends the net and can use hands inside the penalty box."
+            },
+            { 
+                q: "I ______ watching the Champions League final on TV.", 
+                options: ["is", "am", "are"], 
+                correct: 1,
+                rule: "Grammar: With the pronoun 'I', we always use 'am' for the Present Continuous."
+            },
+            { 
+                q: "Vini Jr is ______ a beautiful goal!", 
+                options: ["scoring", "passing", "tackling"], 
+                correct: 0,
+                rule: "Vocabulary: When the ball goes into the net, a player is 'scoring a goal'."
+            },
+            { 
+                q: "We ______ practicing our passes for the big tournament.", 
+                options: ["am", "is", "are"], 
+                correct: 2,
+                rule: "Grammar: For plural subjects like 'We', we use 'are' + verb-ing."
+            },
+            { 
+                q: "To kick the ball to a teammate is to ______.", 
+                options: ["Pass", "Shoot", "Score"], 
+                correct: 0,
+                rule: "Vocabulary: Passing is the key to good teamwork."
+            },
+            { 
+                q: "Why ______ the referee checking the V.A.R. monitor?", 
+                options: ["is", "are", "am"], 
+                correct: 0,
+                rule: "Grammar: 'The referee' is singular (He/She), so the question uses 'is'."
+            },
+            { 
+                q: "A midfielder usually plays in the ______ of the pitch.", 
+                options: ["Goal", "Center", "Bench"], 
+                correct: 1,
+                rule: "Lore: Midfielders control the center, connecting defense and attack."
+            },
+            { 
+                q: "The fans ______ singing loudly in the stadium!", 
+                options: ["is", "are", "am"], 
+                correct: 1,
+                rule: "Grammar: 'The fans' is plural (They), so we use 'are' + verb-ing."
+            }
+        ];
+
+        let currentTrial = 0;
+        let score = 0;
+        let isAnimating = false;
+
+        function renderTrial() {
+            const container = document.getElementById('quiz-container');
+            const data = quizData[currentTrial];
+            
+            // Progress Update
+            const progress = ((currentTrial) / quizData.length) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+            document.getElementById('trial-counter').innerText = `Minute ${currentTrial + 1} of ${quizData.length}`;
+
+            const optionsHtml = data.options.map((opt, i) => `
+                <button class="option-btn" onclick="checkAnswer(${i}, this)">
+                    <span class="text-neonGreen font-sport text-xl border-r border-neonGreen/30 pr-5 mr-3">${String.fromCharCode(65 + i)}</span>
+                    <span class="flex-1 text-gray-200">${opt}</span>
+                    <i class="fas fa-check hidden status-icon-correct text-3xl drop-shadow-[0_0_10px_#00ff88]"></i>
+                    <i class="fas fa-times hidden status-icon-wrong text-3xl drop-shadow-[0_0_10px_#e74c3c]"></i>
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="trial-card active">
+                    <div class="panel-sport p-8 md:p-14">
+                        <div class="mb-10 border-b border-gray-700/50 pb-8 text-center">
+                            <i class="fas fa-tv text-5xl text-gray-500 mb-6 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]"></i>
+                            <h2 class="text-2xl md:text-4xl text-white font-main leading-relaxed italic font-bold">"${data.q}"</h2>
+                        </div>
+                        <div class="options-list space-y-4">
+                            ${optionsHtml}
+                        </div>
+                        <div class="feedback-box hidden mt-10 bg-black/90 p-6 border-l-4 border-l-neonGreen rounded shadow-inner">
+                            <p class="text-sm font-sport uppercase tracking-widest text-neonGreen mb-2"><i class="fas fa-bullhorn mr-2"></i> Coach's Analysis:</p>
+                            <p class="text-xl text-gray-300 font-main rule-text leading-relaxed font-light"></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            isAnimating = false;
+        }
+
+        function checkAnswer(index, btnElement) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const data = quizData[currentTrial];
+            const allBtns = document.querySelectorAll('.option-btn');
+            const feedbackBox = document.querySelector('.feedback-box');
+            const ruleText = document.querySelector('.rule-text');
+            
+            // Disable all buttons
+            allBtns.forEach(b => {
+                b.style.pointerEvents = 'none';
+                b.classList.add('opacity-50');
+            });
+
+            btnElement.classList.remove('opacity-50');
+
+            if (index === data.correct) {
+                btnElement.classList.add('correct', 'opacity-100');
+                btnElement.querySelector('.status-icon-correct').classList.remove('hidden');
+                score++;
+                
+                feedbackBox.classList.remove('hidden');
+                feedbackBox.style.borderLeftColor = '#00ff88';
+                ruleText.innerHTML = `<span class="text-neonGreen font-bold font-sport tracking-widest">WHAT A PLAY!</span><br>${data.rule}`;
+                
+                setTimeout(advanceTrial, 2500);
+            } else {
+                btnElement.classList.add('wrong', 'opacity-100');
+                btnElement.querySelector('.status-icon-wrong').classList.remove('hidden');
+                
+                // Highlight correct answer
+                allBtns[data.correct].classList.remove('opacity-50');
+                allBtns[data.correct].classList.add('correct');
+                
+                feedbackBox.classList.remove('hidden');
+                feedbackBox.style.borderLeftColor = '#e74c3c';
+                ruleText.innerHTML = `<span class="text-refRed font-bold font-sport tracking-widest">YELLOW CARD!</span><br>${data.rule}`;
+
+                setTimeout(advanceTrial, 4000); 
+            }
+        }
+
+        function advanceTrial() {
+            currentTrial++;
+            if (currentTrial < quizData.length) {
+                renderTrial();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function showFinalResult() {
+            document.getElementById('quiz-container').innerHTML = '';
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const scoreEl = document.getElementById('final-score');
+            scoreEl.innerText = score;
+            
+            const feedbackMsg = document.getElementById('feedback-message');
+            if (score === 15) {
+                createConfetti();
+                feedbackMsg.innerHTML = `"Perfect match! You are the Star Player. Your grammar skills are ready for the Champions League!"`;
+            } else if (score >= 10) {
+                scoreEl.classList.replace('text-neonGreen', 'text-refYellow');
+                scoreEl.classList.replace('drop-shadow-[0_0_20px_#00ff88]', 'drop-shadow-[0_0_20px_#f1c40f]');
+                feedbackMsg.innerHTML = `"Good game! You secured the victory, but there is still room to improve your technique on the training pitch."`;
+            } else {
+                scoreEl.classList.replace('text-neonGreen', 'text-refRed');
+                scoreEl.classList.replace('drop-shadow-[0_0_20px_#00ff88]', 'drop-shadow-[0_0_20px_#e74c3c]');
+                feedbackMsg.innerHTML = `"Tough loss today. The Present Continuous can be tricky. Hit the training ground and review the coach's manual!"`;
+            }
+        }
+
+        // Confetti Effect for perfect score
+        function createConfetti() {
+            const container = document.getElementById('particle-container');
+            if (!container) return;
+            const colors = ['#00ff88', '#ffffff', '#f1c40f', '#3498db'];
+            for(let i = 0; i < 80; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                p.style.animationDelay = (Math.random() * 0.5) + 's';
+                p.style.animationIterationCount = 'infinite';
+                container.appendChild(p);
+            }
+        }
+
+        window.onload = () => {
+            renderTrial();
+        };
+    </script>
+</body>
+</html>
